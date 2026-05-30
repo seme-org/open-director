@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { getCurrentUser } from "@/server/auth/session";
 import { minioStorage } from "@/server/storage/minio";
 
 const schema = z.object({
@@ -10,6 +11,11 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return new Response("Unauthorized", { status: 401 });
+  }
+
   const body = schema.parse(await request.json());
   const upload = await minioStorage.createPresignedUpload(body);
   return NextResponse.json(upload);

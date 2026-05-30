@@ -14,6 +14,10 @@ const schema = z.object({
 
 export async function POST(request: Request) {
   const user = await getCurrentUser();
+  if (!user) {
+    return new Response("Unauthorized", { status: 401 });
+  }
+
   const body = schema.parse(await request.json());
   const upload = await prisma.upload.findUniqueOrThrow({ where: { id: body.uploadId } });
   const asset = await prisma.asset.create({
@@ -26,12 +30,12 @@ export async function POST(request: Request) {
       size: upload.size,
       threadId: body.threadId,
       blockId: body.blockId,
-      userId: user?.id,
+      userId: user.id,
     },
   });
   await prisma.upload.update({
     where: { id: upload.id },
-    data: { status: "COMPLETED", completedAt: new Date(), assetId: asset.id, userId: user?.id },
+    data: { status: "COMPLETED", completedAt: new Date(), assetId: asset.id, userId: user.id },
   });
   return NextResponse.json({ asset });
 }

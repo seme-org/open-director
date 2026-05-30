@@ -10,7 +10,14 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
-  const body = schema.parse(await request.json());
+  const result = schema.safeParse(await request.json());
+  if (!result.success) {
+    return NextResponse.json(
+      { error: "Invalid input", details: result.error.flatten() },
+      { status: 400 },
+    );
+  }
+  const body = result.data;
   const existing = await prisma.user.findUnique({ where: { email: body.email } });
   if (existing) {
     return NextResponse.json({ error: "Email already exists" }, { status: 409 });

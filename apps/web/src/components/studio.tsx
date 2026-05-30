@@ -747,6 +747,10 @@ export function Studio({
   const [creationElapsedSeconds, setCreationElapsedSeconds] = useState(0);
   const pendingPromptSentRef = useRef(false);
   const [messages, setMessages] = useState<SSEMessage[]>(initialMessages);
+  // Ref to always hold the latest messages snapshot.
+  // Avoids stale-closure bugs in callbacks/effects that read `messages`.
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
 
   const { start: startSSE, abort: abortSSE, status: sseStatus } = useSSE({
     url: "/api/agent-chat",
@@ -780,7 +784,7 @@ export function Studio({
     };
     setMessages((prev) => [...prev, userMsg]);
     startSSE(JSON.stringify({
-      messages: [...messages, userMsg],
+      messages: [...messagesRef.current, userMsg],
       threadId: activeThread,
       prompt,
     }));
@@ -798,8 +802,11 @@ export function Studio({
       parts: [{ type: "text", text: pendingPrompt }],
     };
     setMessages((prev) => [...prev, userMsg]);
+    // Use messagesRef.current to avoid stale closure. We intentionally omit
+    // `messages` from the dependency array so this effect only fires on
+    // activeThread changes (i.e., on navigation with a pending prompt).
     startSSE(JSON.stringify({
-      messages: [...messages, userMsg],
+      messages: [...messagesRef.current, userMsg],
       threadId: activeThread,
       prompt: pendingPrompt,
     }));
@@ -882,7 +889,7 @@ export function Studio({
     };
     setMessages((prev) => [...prev, userMsg]);
     startSSE(JSON.stringify({
-      messages: [...messages, userMsg],
+      messages: [...messagesRef.current, userMsg],
       threadId: activeThread,
       confirmDirectorBrief: true,
       directorBrief: brief,
