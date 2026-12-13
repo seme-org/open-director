@@ -4,7 +4,7 @@
 
 [English](./README.md) | [中文](./README_CN.md)
 
-🌐 **Official Website**: [https://od.seme.cc](https://od.seme.cc)
+🌐 **Official Website**: [https://od.pynoai.com](https://od.pynoai.com)
 
 ---
 
