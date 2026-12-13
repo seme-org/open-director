@@ -576,7 +576,7 @@ export function CreationEditor({
                             <div>
                               <LoaderCircle className="mx-auto h-5 w-5 animate-spin text-cyan-200" />
                               <p className="mt-2 text-sm font-medium text-white">分镜图生成中</p>
-                              <p className="mt-1 text-xs text-slate-500">WaveSpeed 完成后会自动显示</p>
+                              <p className="mt-1 text-xs text-slate-500">PynoAI 生成完成后会自动显示</p>
                             </div>
                           </div>
                         )}

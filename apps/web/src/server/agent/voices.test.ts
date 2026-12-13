@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { loadAvailableVoices, resolveVoiceForGender } from "./voices";
+import { loadAvailableVoices, resolveVoiceById, resolveVoiceForGender } from "./voices";
 
 vi.mock("@/server/db/prisma", () => ({
   prisma: {
@@ -10,12 +10,12 @@ vi.mock("@/server/db/prisma", () => ({
 }));
 
 describe("database voice catalog", () => {
-  it("loads public and current-user voices from the voices table", async () => {
+  it("uses database metadata for supported PynoAI voices and maps legacy IDs", async () => {
     const { prisma } = await import("@/server/db/prisma");
     const prismaMock = prisma as unknown as { voices: { findMany: ReturnType<typeof vi.fn> } };
     prismaMock.voices.findMany.mockResolvedValueOnce([
       {
-        voiceId: "Calm_Woman",
+        voiceId: "audiobook_female_1",
         name: "Calm Woman",
         gender: "female",
         detail: "Warm narration",
@@ -25,14 +25,17 @@ describe("database voice catalog", () => {
       },
     ] as never);
 
-    await expect(loadAvailableVoices("user-1")).resolves.toEqual([
+    const voices = await loadAvailableVoices("user-1");
+    expect(voices).toHaveLength(4);
+    expect(voices).toEqual(expect.arrayContaining([
       expect.objectContaining({
-        voiceId: "Calm_Woman",
+        voiceId: "audiobook_female_1",
         name: "Calm Woman",
         gender: "female",
         voiceSampleUrl: "https://cdn.test/calm.mp3",
       }),
-    ]);
+    ]));
+    expect(resolveVoiceById(voices, "Calm_Woman")?.voiceId).toBe("audiobook_female_1");
     expect(prismaMock.voices.findMany).toHaveBeenCalledWith({
       where: { OR: [{ isPublic: true }, { userId: "user-1" }] },
       orderBy: [{ isPublic: "desc" }, { createdAt: "desc" }, { voiceId: "asc" }],

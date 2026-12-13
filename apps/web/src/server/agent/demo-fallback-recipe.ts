@@ -1,4 +1,5 @@
 import { resolveVoiceForGender } from "@/server/agent/voices";
+import { pynoAIKey } from "@/server/pynoai/client";
 import type { PublicArtStyle } from "@/server/agent/art-styles";
 import type { PublicVoice } from "@/server/agent/voices";
 import type { DirectorIntent, DirectorRecipe } from "@/server/agent/schemas/recipe";
@@ -27,9 +28,9 @@ export function isDemoRecipeFallbackEnabled() {
 }
 
 export function assertCanGenerateRecipeWithModel() {
-  if (!process.env.OPENAI_API_KEY && !isDemoRecipeFallbackEnabled()) {
+  if (!pynoAIKey() && !isDemoRecipeFallbackEnabled()) {
     throw new Error(
-      "OPENAI_API_KEY is required for recipe generation. Set OPEN_DIRECTOR_DEMO_FALLBACK=true only for local demo mode.",
+      "PYNOAI_API_KEY is required for recipe generation. Set OPEN_DIRECTOR_DEMO_FALLBACK=true only for local demo mode.",
     );
   }
 }

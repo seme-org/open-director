@@ -1,4 +1,4 @@
-import { ChatOpenAI } from "@langchain/openai";
+import { createPynoAIChat } from "@/server/pynoai/client";
 import { HumanMessage, SystemMessage, AIMessage } from "@langchain/core/messages";
 import type { DirectorState } from "../state";
 import { DIRECTOR_TOOLS } from "../tools";
@@ -6,14 +6,6 @@ import { loadPublicArtStyles, artStylePromptLines } from "@/server/agent/art-sty
 import { buildDirectorBrief } from "@/server/agent/utils/director-brief";
 import type { DirectorBriefDraft } from "@/server/agent/schemas/director-brief";
 import type { SSEWriter } from "../sse-writer";
-
-function createModel() {
-  return new ChatOpenAI({
-    modelName: process.env.OPENAI_MODEL || "gpt-4o-mini",
-    openAIApiKey: process.env.OPENAI_API_KEY || "missing-key",
-    configuration: { baseURL: process.env.OPENAI_BASE_URL },
-  });
-}
 
 export async function directorNode(
   state: typeof DirectorState.State,
@@ -23,7 +15,7 @@ export async function directorNode(
   writer?.write("agent-status", { node: "director_node", status: "running" });
 
   const artStyleCatalog = await loadPublicArtStyles();
-  const llm = createModel().bindTools(DIRECTOR_TOOLS);
+  const llm = createPynoAIChat().bindTools(DIRECTOR_TOOLS);
 
   const result = await llm.invoke([
     new SystemMessage([

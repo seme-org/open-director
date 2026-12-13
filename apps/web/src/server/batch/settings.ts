@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DEFAULT_PYNOAI_VOICE, resolvePynoAIVoice } from "@/lib/pynoai-voices";
 
 const videoSettingsSchema = z.object({
   aspectRatio: z.enum(["9:16", "16:9", "1:1"]),
@@ -20,9 +21,9 @@ const materialsSettingsSchema = z.object({
 });
 
 const ttsSettingsSchema = z.object({
-  provider: z.enum(["edge", "uploaded", "paid"]),
-  server: z.literal("edge").catch("edge"),
-  voice: z.string(),
+  provider: z.literal("pynoai").catch("pynoai"),
+  server: z.literal("pynoai").catch("pynoai"),
+  voice: z.string().transform((voice) => resolvePynoAIVoice(voice)),
   rate: z.number().min(0.5).max(2),
   volume: z.number().min(0).max(5),
 });
@@ -78,9 +79,9 @@ export const defaultBatchSettings = {
     searchMode: "keywords",
   },
   tts: {
-    provider: "edge",
-    server: "edge",
-    voice: "zh-CN-XiaoxiaoNeural",
+    provider: "pynoai",
+    server: "pynoai",
+    voice: DEFAULT_PYNOAI_VOICE,
     rate: 1,
     volume: 1,
   },

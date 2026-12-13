@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DEFAULT_PYNOAI_VOICE, PYNOAI_VOICES } from "@/lib/pynoai-voices";
 import { Textarea } from "@/components/ui/textarea";
 import {
   createSingleBatchItemPayload,
@@ -14,7 +15,6 @@ import {
   type SingleBatchDraftItem,
 } from "@/components/batch-workbench-state";
 import {
-  BATCH_EDGE_TTS_VOICES,
   BATCH_SUBTITLE_ANIMATION_OPTIONS,
   BATCH_SUBTITLE_STYLE_OPTIONS,
   BATCH_TRANSITION_OPTIONS,
@@ -39,8 +39,8 @@ type BatchSettings = {
     searchMode: "subject" | "keywords" | "script";
   };
   tts: {
-    provider: "edge";
-    server: "edge";
+    provider: "pynoai";
+    server: "pynoai";
     voice: string;
     rate: number;
     volume: number;
@@ -134,9 +134,9 @@ const defaultSettings: BatchSettings = {
     searchMode: "keywords",
   },
   tts: {
-    provider: "edge",
-    server: "edge",
-    voice: "zh-CN-XiaoxiaoNeural",
+    provider: "pynoai",
+    server: "pynoai",
+    voice: DEFAULT_PYNOAI_VOICE,
     rate: 1,
     volume: 1,
   },
@@ -771,7 +771,7 @@ export function BatchWorkbench() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="edge">Edge TTS</SelectItem>
+                      <SelectItem value="pynoai">PynoAI</SelectItem>
                     </SelectContent>
                   </Select>
                 </label>
@@ -785,7 +785,7 @@ export function BatchWorkbench() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {BATCH_EDGE_TTS_VOICES.map((voice) => (
+                      {PYNOAI_VOICES.map((voice) => (
                         <SelectItem key={voice.value} value={voice.value}>
                           {voice.label}
                         </SelectItem>

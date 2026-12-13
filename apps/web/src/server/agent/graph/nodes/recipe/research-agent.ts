@@ -1,3 +1,4 @@
+import { pynoAIResearchModel, requestPynoAI } from "@/server/pynoai/client";
 import type { DirectorState } from "../../state";
 import type { ResearchNotes, ResearchSource } from "@/server/agent/schemas/research";
 import { sendAgentProgress } from "./shared";
@@ -184,56 +185,30 @@ function mergeSources(...groups: Array<ResearchSource[] | undefined>) {
   return sources;
 }
 
-async function fetchOpenAIWebSearch(query: string, goal: string): Promise<ResearchNotes> {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) {
-    throw new Error("OPENAI_API_KEY is not configured.");
-  }
-
-  const baseURL = (process.env.OPENAI_RESPONSES_BASE_URL || process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "");
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 30_000);
-
-  try {
-    const response = await fetch(`${baseURL}/responses`, {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || "gpt-4o-mini",
-        tools: [{ type: "web_search_preview" }],
-        tool_choice: "required",
-        include: ["web_search_call.action.sources"],
-        input: [
-          "You are OpenDirector's research_agent.",
-          "Search the web only to verify source material, factual references, and known story structure.",
-          "Return JSON only with this shape:",
-          "{\"notes\":[\"short factual note\"],\"cautions\":[\"short caution\"],\"sources\":[{\"title\":\"source title\",\"url\":\"https://...\"}]}",
-          "Keep notes concise. Do not copy long passages. Prefer stable encyclopedic or primary sources when possible.",
-          `User goal: ${goal}`,
-          `Search query: ${query}`,
-        ].join("\n"),
-      }),
-      signal: controller.signal,
-    });
-
-    if (!response.ok) {
-      throw new Error(`OpenAI web search failed: ${response.status} ${await response.text()}`);
-    }
-
-    const data = await response.json() as Record<string, unknown>;
-    const text = extractOutputText(data);
-    if (!text) throw new Error("OpenAI web search returned no output text.");
-    const parsed = parseResearchResponseText(text, query);
-    return {
-      ...parsed,
-      sources: mergeSources(parsed.sources, collectSources(data)),
-    };
-  } finally {
-    clearTimeout(timeout);
-  }
+async function fetchPynoAIWebSearch(query: string, goal: string): Promise<ResearchNotes> {
+  const response = await requestPynoAI("/responses", {
+    model: pynoAIResearchModel(),
+    tools: [{ type: "web_search" }],
+    tool_choice: "required",
+    include: ["web_search_call.action.sources"],
+    input: [
+      "You are OpenDirector's research_agent.",
+      "Search the web only to verify source material, factual references, and known story structure.",
+      "Return JSON only with this shape:",
+      "{\"notes\":[\"short factual note\"],\"cautions\":[\"short caution\"],\"sources\":[{\"title\":\"source title\",\"url\":\"https://...\"}]}",
+      "Keep notes concise. Do not copy long passages. Prefer stable encyclopedic or primary sources when possible.",
+      `User goal: ${goal}`,
+      `Search query: ${query}`,
+    ].join("\n"),
+  }, 30_000);
+  const data = await response.json() as Record<string, unknown>;
+  const text = extractOutputText(data);
+  if (!text) throw new Error("PynoAI web search returned no output text.");
+  const parsed = parseResearchResponseText(text, query);
+  return {
+    ...parsed,
+    sources: mergeSources(parsed.sources, collectSources(data)),
+  };
 }
 
 export function formatResearchNotesForScript(research: ResearchNotes | undefined) {
@@ -270,7 +245,7 @@ export async function researchAgentNode(
 
   const query = buildResearchQuery(goal, directorBrief);
   try {
-    const research = await fetchOpenAIWebSearch(query, goal);
+    const research = await fetchPynoAIWebSearch(query, goal);
     writer?.write("agent-status", {
       node: "research_agent",
       status: "completed",

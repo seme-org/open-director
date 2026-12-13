@@ -96,7 +96,6 @@ export function getDownloadProxy(url: string): string {
   if (isLocalDownloadUrl(url) || isInternalStorageUrl(url)) return "";
   return (
     process.env.RENDER_DOWNLOAD_PROXY ||
-    process.env.BATCH_EDGE_TTS_PROXY ||
     process.env.HTTPS_PROXY ||
     process.env.HTTP_PROXY ||
     ""

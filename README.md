@@ -104,7 +104,7 @@ The shared graph state now includes a `research` field with notes, cautions, and
 - Input topics, **AI auto-generates multiple scripts**, batch produce short videos
 - **Configurable clip duration** (2-10 seconds), control material switching rhythm
 - Support **Chinese and English** video scripts
-- **Multiple TTS voices** with built-in Edge TTS (free), real-time preview
+- **Multiple narration voices** through PynoAI
 - **Subtitle generation** with customizable font, size, color, position, stroke
 - **Background music** — random or specified local files, adjustable volume
 - Video materials are **HD and royalty-free** (Pexels / Pixabay), local files also supported
@@ -112,8 +112,7 @@ The shared graph state now includes a `research` field with notes, cautions, and
 
 ### General
 
-- **Multiple AI model providers** — OpenAI, Google Gemini, DeepSeek, Qwen, MiniMax, Ollama, and more
-- **Pluggable media providers** — AiHubMix, WaveSpeed, switch via environment variable
+- **PynoAI gateway** for model access across writing, research, images, and speech
 - **Docker one-click deploy** — `docker compose up` and you're ready
 - **Fully self-hosted** — data stays on your server
 - **Chinese and English UI**
@@ -132,8 +131,8 @@ The shared graph state now includes a `research` field with notes, cautions, and
 ```bash
 git clone https://github.com/seme-org/open-director.git
 cd open-director
-cp .env.example .env
-# Edit .env with your API keys
+cp .env.example .env.prod
+# Set PYNOAI_API_KEY in .env.prod
 docker compose up --build
 ```
 
@@ -150,34 +149,19 @@ Then open **http://localhost:3000**.
 
 ---
 
-## Media Generation
+## PynoAI Configuration
 
-OpenDirector uses WaveSpeed for image generation. Character and location plates use a text-to-image model, while storyboard frames with character references must use an image-to-image/edit model so reference images are honored.
+Open Director and PynoAI are products from the same team. Open Director uses the PynoAI gateway for the AI director, scripts and keywords, web research, images, and speech. Create a key in the PynoAI console. [API key guide](https://pynoai.com/docs/api-keys) · [Gateway quick start](https://pynoai.com/docs/quick-start)
 
-```env
-WAVESPEED_API_KEY="your-wavespeed-key"
-WAVESPEED_IMAGE_MODEL="nano-banana"
-WAVESPEED_IMAGE_TO_IMAGE_MODEL="nano-banana-2-edit"
-EDGE_TTS_VOICE="zh-CN-XiaoxiaoNeural"
-```
-
-Do not set `WAVESPEED_IMAGE_TO_IMAGE_MODEL` to `nano-banana`: that alias routes to a text-to-image endpoint and can ignore character reference images.
-
-Speech uses local Edge TTS. Background music uses local tracks from `assets/bgm/default/`.
-
----
-
-## LLM Configuration
-
-The LLM is used for recipe generation, script writing, and the AI director. It uses OpenAI-compatible API format.
+Add the key to `.env.prod` for Docker Compose or `apps/web/.env` for local development.
 
 ```env
-OPENAI_API_KEY="your-key"
-OPENAI_BASE_URL="https://api.openai.com/v1"
-OPENAI_MODEL="gpt-4o-mini"
+PYNOAI_API_KEY="your-pynoai-key"
 ```
 
-Use OpenAI directly or an OpenAI-compatible endpoint for the LLM.
+Character and scene images use `/images/generations`. Storyboards with reference images send the original image files to `/images/edits`. Both default to Nano Banana 2. Set `PYNOAI_IMAGE_EDIT_MODEL` to a PynoAI model with image editing support if you change that default.
+
+The director and batch workflows use MiniMax speech through PynoAI. Existing Edge voice IDs map to available PynoAI voices. The batch workflow estimates sentence-level subtitle timings from the generated WAV duration. Background music comes from `assets/bgm/default/`. Pexels and Pixabay keys are only for optional stock-video search.
 
 ---
 
@@ -242,13 +226,12 @@ apps/web/src/server/agent/
 ├── media-provider.ts          # Types + factory + orchestrator
 ├── schemas/
 │   └── research.ts            # Research notes, cautions, and source schema
-├── voices.ts                  # TTS voice catalog (loaded from database)
+├── voices.ts                  # PynoAI voice catalog
 ├── art-styles.ts              # Art style catalog (loaded from database)
 ├── providers/
-│   ├── wavespeed.ts           # WaveSpeed implementation
-│   ├── aihubmix.ts            # AiHubMix implementation
+│   ├── pynoai.ts              # PynoAI image and speech integration
 │   ├── local-bgm.ts           # Local BGM (random track from database)
-│   └── wavespeed.test.ts      # Provider tests
+│   └── pynoai.test.ts         # Provider tests
 └── graph/nodes/recipe/        # 9 LangGraph agent nodes
 ```
 
@@ -310,31 +293,27 @@ apps/web/src/server/agent/
 | `S3_SECRET_ACCESS_KEY` | `opendirector-secret` | S3 secret key |
 | `S3_BUCKET` | `open-director` | S3 bucket name |
 
-### Media generation
+### PynoAI gateway
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `WAVESPEED_API_KEY` | — | WaveSpeed API key |
-| `WAVESPEED_IMAGE_MODEL` | `nano-banana` | Text-to-image model for character and location plates |
-| `WAVESPEED_IMAGE_TO_IMAGE_MODEL` | `nano-banana-2-edit` | Image-to-image/edit model for storyboard frames with character references |
-| `EDGE_TTS_VOICE` | `zh-CN-XiaoxiaoNeural` | Local Edge TTS voice |
-
-### LLM
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `OPENAI_API_KEY` | — | OpenAI-compatible API key |
-| `OPENAI_BASE_URL` | — | API base URL |
-| `OPENAI_MODEL` | `gpt-4o-mini` | Model name |
+| `PYNOAI_API_KEY` | — | Server-side PynoAI API key |
+| `PYNOAI_BASE_URL` | `https://gt.pynoai.com/v1` | PynoAI gateway base URL, including `/v1` |
+| `PYNOAI_MODEL` | `kimi-k3` | Director, recipe, and batch drafting model |
+| `PYNOAI_RESEARCH_MODEL` | `gpt-5.4-mini` | Research model with Responses web search |
+| `PYNOAI_IMAGE_MODEL` | `nano-banana-2` | Text-to-image model |
+| `PYNOAI_IMAGE_EDIT_MODEL` | `nano-banana-2` | Reference-image editing model |
+| `PYNOAI_TTS_MODEL` | `speech-2.8-turbo` | Speech model. Also supports `speech-2.8-hd`. |
+| `PYNOAI_TTS_VOICE` | `female-shaonv` | Default voice for requests without a voice selection |
+| `MEDIA_RUNNER_CONCURRENCY` | `4` | Concurrent media tasks per recipe |
 
 ### Batch mode
 
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `PEXELS_API_KEY` | — | Pexels API key for stock videos |
+| `BATCH_DRAFT_MODEL` | `PYNOAI_MODEL` | Optional PynoAI model for batch scripts and keywords |
 | `PIXABAY_API_KEY` | — | Pixabay API key for stock videos |
-| `BATCH_TTS_PROVIDER` | `edge` | Batch TTS provider |
-| `BATCH_EDGE_TTS_VOICE` | `zh-CN-XiaoxiaoNeural` | Batch Edge TTS voice |
 
 ---
 

@@ -1,6 +1,7 @@
 import { prisma } from "@/server/db/prisma";
+import { DEFAULT_PYNOAI_VOICE, findPynoAIVoice, PYNOAI_VOICES } from "@/lib/pynoai-voices";
 
-export const DEFAULT_TTS_VOICE_ID = "Calm_Woman";
+export const DEFAULT_TTS_VOICE_ID = DEFAULT_PYNOAI_VOICE;
 
 export type PublicVoice = {
   voiceId: string;
@@ -67,13 +68,27 @@ export async function loadAvailableVoices(userId?: string | null): Promise<Publi
       userId: true,
     },
   });
-  return voices.map(toPublicVoice);
+  const supported = new Map(voices.map((voice) => [voice.voiceId, voice]));
+  return PYNOAI_VOICES.map(({ value, label, gender }) => {
+    const configured = supported.get(value);
+    return configured ? toPublicVoice(configured) : {
+      voiceId: value,
+      name: label,
+      gender,
+      detail: label,
+      voiceSampleUrl: "",
+      isPublic: true,
+      userId: null,
+    };
+  });
 }
 
 export function resolveVoiceById(catalog: PublicVoice[], voiceId: string | null | undefined) {
   const normalized = (voiceId || "").trim();
   if (!normalized) return undefined;
-  return catalog.find((voice) => voice.voiceId === normalized);
+  const compatible = findPynoAIVoice(normalized);
+  return catalog.find((voice) => voice.voiceId === normalized)
+    ?? catalog.find((voice) => voice.voiceId === compatible);
 }
 
 let voiceRotationIndex = 0;

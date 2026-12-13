@@ -436,7 +436,7 @@ function addSubtitle(
     console.log(
       `[render:${taskId}] Subtitle timing ${JSON.stringify({
         sceneIndex,
-        source: "global-edge-tts-json",
+        source: "global-narration-timings",
         sceneGlobalStartSec: sceneGlobalStart,
         sceneDurationSec: sceneDuration,
         globalTimingCount: globalSubtitleTimings.length,

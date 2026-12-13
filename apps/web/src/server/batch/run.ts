@@ -4,7 +4,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db/prisma";
 import { createRenderQueue } from "@/server/queue/adapter";
 import { minioStorage } from "@/server/storage/minio";
-import { createEdgeTtsAudio } from "./edge-tts";
+import { synthesizePynoAISpeech } from "@/server/pynoai/speech";
 import {
   chooseMaterialProvider,
   listLocalVideos,
@@ -192,15 +192,16 @@ export async function startBatchRun(batchId: string) {
           },
         });
 
-        // Generate one TTS for the entire script
-        const ttsResult = await createEdgeTtsAudio({
-          script: resolvedScript,
-          voice: settings.tts.voice,
-          rate: settings.tts.rate,
-          outputDir: rootPath("cache", "batch", batch.id, item.id),
+        const ttsResult = await synthesizePynoAISpeech(resolvedScript, {
+          voiceId: settings.tts.voice,
+          speed: settings.tts.rate,
         });
-        const audioUrl = await uploadLocalFile(ttsResult.path, `batch/${batch.id}/${item.id}/audio.mp3`);
-        const subtitleTimings = ttsResult.subtitleTimings || [];
+        const { publicUrl: audioUrl } = await minioStorage.putObject({
+          objectKey: `batch/${batch.id}/${item.id}/audio.wav`,
+          body: ttsResult.audio,
+          contentType: "audio/wav",
+        });
+        const { subtitleTimings } = ttsResult;
 
         console.log(`[batch:${item.id}] TTS duration: ${ttsResult.duration}s, subtitle timings: ${subtitleTimings.length} entries`);
         if (isBatchTimingDebugEnabled()) {
@@ -210,7 +211,7 @@ export async function startBatchRun(batchId: string) {
               rate: settings.tts.rate,
               scriptChars: resolvedScript.length,
               scriptPreview: resolvedScript.slice(0, 120),
-              audioDurationSecFromSubtitleJson: ttsResult.duration,
+              audioDurationSec: ttsResult.duration,
               subtitleTimingSummary: summarizeTimings(subtitleTimings),
             })}`,
           );

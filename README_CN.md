@@ -102,7 +102,7 @@ OpenDirector 是一个 **Docker 优先、可自托管** 的 AI 视频制作工�
 - 输入主题，**AI 自动生成多个脚本**，批量生产短视频
 - 支持 **视频片段时长设置**（2-10秒），灵活控制素材切换节奏
 - 支持 **中文和英文** 视频文案
-- 支持 **多种语音合成**，内置 Edge TTS（免费），可实时试听
+- 通过 PynoAI 提供 **多种配音音色**
 - 支持 **字幕生成**，可调整字体、大小、颜色、位置、描边
 - 支持 **背景音乐**，随机或指定本地音乐文件，可设置音量
 - 视频素材来源 **高清无版权**（Pexels / Pixabay），也支持本地素材
@@ -110,13 +110,11 @@ OpenDirector 是一个 **Docker 优先、可自托管** 的 AI 视频制作工�
 
 ### 通用特性
 
-- 支持 **多种 AI 模型接入**：OpenAI、Google Gemini、DeepSeek、通义千问、MiniMax、Ollama 等
-- 支持 **多种媒体生成提供商**：AiHubMix、WaveSpeed，通过环境变量一键切换
+- **PynoAI 统一接入**，覆盖文案、联网研究、图片和语音
 - **Docker 一键部署**，`docker compose up` 即可运行
 - **完整自托管**，数据在你自己的服务器上
 - 支持 **中英文界面**
 
-> 推荐使用 DeepSeek 作为大模型提供商（国内可直接访问，注册送额度）。媒体生成推荐 AiHubMix（注册送免费额度）。
 
 ---
 
@@ -132,8 +130,8 @@ OpenDirector 是一个 **Docker 优先、可自托管** 的 AI 视频制作工�
 ```bash
 git clone https://github.com/seme-org/open-director.git
 cd open-director
-cp .env.example .env
-# 编辑 .env 填入你的 API key
+cp .env.example .env.prod
+# 在 .env.prod 中设置 PYNOAI_API_KEY
 docker compose up --build
 ```
 
@@ -150,34 +148,19 @@ docker compose up --build
 
 ---
 
-## 媒体生成
+## PynoAI 配置
 
-OpenDirector 使用 WaveSpeed 进行图片生成。角色图和场景底图使用文生图模型；带角色参考图的分镜图必须使用 image-to-image/edit 模型，这样 reference image 才会被模型按预期使用。
+Open Director 和 PynoAI 是同一团队的产品。Open Director 的 AI 导演、剧本与关键词、联网研究、图片和配音统一调用 PynoAI 网关。在 PynoAI 控制台创建 API Key。[API Key 指南](https://pynoai.com/docs/api-keys)
 
-```env
-WAVESPEED_API_KEY="your-wavespeed-key"
-WAVESPEED_IMAGE_MODEL="nano-banana"
-WAVESPEED_IMAGE_TO_IMAGE_MODEL="nano-banana-2-edit"
-EDGE_TTS_VOICE="zh-CN-XiaoxiaoNeural"
-```
-
-不要把 `WAVESPEED_IMAGE_TO_IMAGE_MODEL` 设置为 `nano-banana`：这个别名会走文生图端点，可能忽略角色参考图。
-
-语音使用本地 Edge TTS，背景音乐使用 `assets/bgm/default/` 中的本地曲目。
-
----
-
-## LLM 配置
-
-LLM 用于 recipe 生成、脚本编写和 AI 导演。使用 OpenAI 兼容的 API 格式。
+Docker Compose 部署时把 Key 填到 `.env.prod`，本地开发时填到 `apps/web/.env`。
 
 ```env
-OPENAI_API_KEY="your-key"
-OPENAI_BASE_URL="https://api.openai.com/v1"
-OPENAI_MODEL="gpt-4o-mini"
+PYNOAI_API_KEY="your-pynoai-key"
 ```
 
-LLM 使用 OpenAI 或 OpenAI 兼容端点。
+角色图和场景图使用 `/images/generations`。带参考图的分镜会把图片文件上传到 `/images/edits`。两者默认使用 Nano Banana 2。若修改 `PYNOAI_IMAGE_EDIT_MODEL`，请选择 PynoAI 模型目录里支持图片编辑的模型。
+
+导演和批量模式都通过 PynoAI 调用 MiniMax 语音。旧版 Edge 音色 ID 会映射到可用的 PynoAI 音色。批量字幕的分句时间根据生成的 WAV 时长估算。背景音乐使用 `assets/bgm/default/` 中的本地曲目。Pexels 和 Pixabay 的 Key 仅用于可选的视频素材搜索。
 
 ---
 
@@ -242,13 +225,12 @@ apps/web/src/server/agent/
 ├── media-provider.ts          # 类型 + 工厂 + 编排器
 ├── schemas/
 │   └── research.ts            # 研究笔记、注意事项和来源 Schema
-├── voices.ts                  # TTS 语音目录（从数据库加载）
+├── voices.ts                  # PynoAI 音色目录
 ├── art-styles.ts              # 美术风格目录（从数据库加载）
 ├── providers/
-│   ├── wavespeed.ts           # WaveSpeed 实现
-│   ├── aihubmix.ts            # AiHubMix 实现
+│   ├── pynoai.ts              # PynoAI 图片与语音接入
 │   ├── local-bgm.ts           # 本地 BGM（从数据库随机选取）
-│   └── wavespeed.test.ts      # 提供商测试
+│   └── pynoai.test.ts         # 提供商测试
 └── graph/nodes/recipe/        # 9 个 LangGraph agent 节点
 ```
 
@@ -310,31 +292,27 @@ apps/web/src/server/agent/
 | `S3_SECRET_ACCESS_KEY` | `opendirector-secret` | S3 密钥 |
 | `S3_BUCKET` | `open-director` | S3 存储桶名称 |
 
-### 媒体生成
+### PynoAI 网关
 
-| 变量 | 默认值 | 描述 |
-|------|--------|------|
-| `WAVESPEED_API_KEY` | — | WaveSpeed API 密钥 |
-| `WAVESPEED_IMAGE_MODEL` | `nano-banana` | 角色图和场景底图使用的文生图模型 |
-| `WAVESPEED_IMAGE_TO_IMAGE_MODEL` | `nano-banana-2-edit` | 带角色参考图的分镜图使用的 image-to-image/edit 模型 |
-| `EDGE_TTS_VOICE` | `zh-CN-XiaoxiaoNeural` | 本地 Edge TTS 语音 |
-
-### LLM
-
-| 变量 | 默认值 | 描述 |
-|------|--------|------|
-| `OPENAI_API_KEY` | — | OpenAI 兼容 API 密钥 |
-| `OPENAI_BASE_URL` | — | API 基础 URL |
-| `OPENAI_MODEL` | `gpt-4o-mini` | 模型名称 |
+| 变量 | 默认值 | 说明 |
+|----------|---------|-------------|
+| `PYNOAI_API_KEY` | — | 服务端使用的 PynoAI API Key |
+| `PYNOAI_BASE_URL` | `https://gt.pynoai.com/v1` | PynoAI 网关地址，包含 `/v1` |
+| `PYNOAI_MODEL` | `kimi-k3` | 导演、方案和批量文案模型 |
+| `PYNOAI_RESEARCH_MODEL` | `gpt-5.4-mini` | 联网研究模型，需支持 Responses 网页搜索 |
+| `PYNOAI_IMAGE_MODEL` | `nano-banana-2` | 文生图模型 |
+| `PYNOAI_IMAGE_EDIT_MODEL` | `nano-banana-2` | 参考图编辑模型 |
+| `PYNOAI_TTS_MODEL` | `speech-2.8-turbo` | 语音模型，也可用 `speech-2.8-hd` |
+| `PYNOAI_TTS_VOICE` | `female-shaonv` | 未指定音色时使用的默认音色 |
+| `MEDIA_RUNNER_CONCURRENCY` | `4` | 单个方案的媒体任务并发数 |
 
 ### 批量模式
 
 | 变量 | 默认值 | 描述 |
 |------|--------|------|
 | `PEXELS_API_KEY` | — | Pexels API 密钥（库存视频） |
+| `BATCH_DRAFT_MODEL` | `PYNOAI_MODEL` | 可选的批量文案和关键词模型 |
 | `PIXABAY_API_KEY` | — | Pixabay API 密钥（库存视频） |
-| `BATCH_TTS_PROVIDER` | `edge` | 批量 TTS 提供商 |
-| `BATCH_EDGE_TTS_VOICE` | `zh-CN-XiaoxiaoNeural` | 批量 Edge TTS 语音 |
 
 ---
 

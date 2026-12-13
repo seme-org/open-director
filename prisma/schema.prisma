@@ -213,9 +213,9 @@ model Voices {
   userId      String?  @map("user_id") @db.VarChar(255)
   gender      String   @default("unknown") @db.VarChar(32)
   detail      String?  @db.VarChar(255)
-  model       String   @default("edge-tts") @db.VarChar(128)
+  model       String   @default("speech-2.8-turbo") @db.VarChar(128)
   parameters  Json?
-  provider    String   @default("wavespeed") @db.VarChar(128)
+  provider    String   @default("pynoai") @db.VarChar(128)
   isPublic    Boolean  @default(false) @map("is_public")
   isDeleted   Boolean  @default(false) @map("is_deleted")
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(0)

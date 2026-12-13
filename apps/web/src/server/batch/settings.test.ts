@@ -3,7 +3,7 @@ import { defaultBatchSettings, normalizeBatchSettings } from "./settings";
 
 describe("batch settings", () => {
   it("defaults to the built-in batch controls", () => {
-    expect(defaultBatchSettings.tts.provider).toBe("edge");
+    expect(defaultBatchSettings.tts.provider).toBe("pynoai");
     expect(defaultBatchSettings.materials.source).toBe("pexels");
     expect(defaultBatchSettings.bgm.source).toBe("random");
     expect(defaultBatchSettings.video.transition.enabled).toBe(false);
@@ -43,7 +43,7 @@ describe("batch settings", () => {
     });
 
     expect(settings.video.transition).toEqual({ enabled: true, style: "fade" });
-    expect(settings.tts.server).toBe("edge");
+    expect(settings.tts).toMatchObject({ server: "pynoai", provider: "pynoai", voice: "male-qn-qingse", rate: 1.2, volume: 0.8 });
     expect(settings.bgm.source).toBe("random");
     expect(settings.subtitle.customPosition).toBe(72);
     expect(settings.subtitle.style).toBe("bold-caption");

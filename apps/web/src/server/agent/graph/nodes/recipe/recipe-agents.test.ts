@@ -163,9 +163,9 @@ describe("recipe agent nodes", () => {
       });
     });
 
-    it("uses OpenAI web_search_preview when research is needed", async () => {
-      const previousKey = process.env.OPENAI_API_KEY;
-      process.env.OPENAI_API_KEY = "test-key";
+    it("uses PynoAI web search when research is needed", async () => {
+      const previousKey = process.env.PYNOAI_API_KEY;
+      process.env.PYNOAI_API_KEY = "test-key";
       const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => ({
         ok: true,
         json: async () => ({
@@ -182,7 +182,9 @@ describe("recipe agent nodes", () => {
       const fetchCalls = fetchMock.mock.calls as Array<[RequestInfo | URL, RequestInit]>;
       const body = JSON.parse(fetchCalls[0]![1].body as string);
 
-      expect(body.tools).toEqual([{ type: "web_search_preview" }]);
+      expect(new URL(String(fetchCalls[0]![0])).pathname).toBe("/v1/responses");
+      expect(new Headers(fetchCalls[0]![1].headers).get("authorization")).toBe("Bearer test-key");
+      expect(body.tools).toEqual([{ type: "web_search" }]);
       expect(body.tool_choice).toBe("required");
       expect(body.include).toEqual(["web_search_call.action.sources"]);
       expect(result.research).toMatchObject({
@@ -191,9 +193,9 @@ describe("recipe agent nodes", () => {
       });
 
       if (previousKey === undefined) {
-        delete process.env.OPENAI_API_KEY;
+        delete process.env.PYNOAI_API_KEY;
       } else {
-        process.env.OPENAI_API_KEY = previousKey;
+        process.env.PYNOAI_API_KEY = previousKey;
       }
     });
   });

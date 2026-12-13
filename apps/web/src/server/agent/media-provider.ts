@@ -1,6 +1,6 @@
 import { AssetType, ToolCallStatus, type Prisma } from "@prisma/client";
 import { prisma } from "@/server/db/prisma";
-import { createWaveSpeedProvider } from "./providers/wavespeed";
+import { createPynoAIMediaProvider } from "./providers/pynoai";
 
 export type AspectRatio = "16:9" | "9:16" | "1:1";
 
@@ -66,10 +66,6 @@ export interface MediaProvider {
   generateBGM(prompt: string): Promise<MediaGenerationResult>;
 }
 
-function env(name: string, fallback = "") {
-  return process.env[name] || fallback;
-}
-
 function toJson(value: unknown): Prisma.InputJsonValue {
   return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
 }
@@ -85,16 +81,12 @@ function prismaAssetType(type: "image" | "audio") {
 }
 
 function runnerConcurrency() {
-  const value = Number(env("MEDIA_RUNNER_CONCURRENCY", env("WAVESPEED_RUNNER_CONCURRENCY", "4")));
+  const value = Number(process.env.MEDIA_RUNNER_CONCURRENCY || "4");
   return Number.isFinite(value) && value > 0 ? Math.max(1, Math.floor(value)) : 4;
 }
 
-function getProvider(): MediaProvider {
-  return createWaveSpeedProvider();
-}
-
 function buildPayload(task: RunnerTask, dependencyUrls: string[]) {
-  const provider = getProvider();
+  const provider = createPynoAIMediaProvider();
 
   if (task.tool === "create_character" || task.tool === "create_location") {
     return provider.generateImage(task.prompt, { aspectRatio: task.aspectRatio });
@@ -149,7 +141,7 @@ async function executeSingleRunnerTask(input: ExecuteRunnerTasksInput & {
         title: `${input.task.sceneTitle} - ${input.task.tool}`,
         url: result.outputs[0],
         metadata: toJson({
-          provider: "wavespeed",
+          provider: asRecord(result.raw).provider,
           task: input.task,
           dependencyUrls: input.dependencyUrls,
           ...(extractModelId(result.raw) ? { modelId: extractModelId(result.raw) } : {}),
@@ -217,9 +209,7 @@ function numberValue(value: unknown) {
 
 function extractDuration(raw: unknown): number | undefined {
   const record = asRecord(raw);
-  const timings = asRecord(record.timings);
-  const inferenceMilliseconds = numberValue(timings.inference);
-  return inferenceMilliseconds ? inferenceMilliseconds / 1000 : undefined;
+  return numberValue(record.duration);
 }
 
 function extractModelId(raw: unknown): string | undefined {

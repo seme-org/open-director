@@ -1,14 +1,9 @@
-import { ChatOpenAI } from "@langchain/openai";
+import { createPynoAIChat } from "@/server/pynoai/client";
 import type { DirectorRecipe } from "@/server/agent/schemas/recipe";
 import type { SSEWriter } from "../../sse-writer";
 
 export function createModel() {
-  return new ChatOpenAI({
-    modelName: process.env.OPENAI_MODEL || "gpt-4o-mini",
-    openAIApiKey: process.env.OPENAI_API_KEY || "missing-key",
-    configuration: { baseURL: process.env.OPENAI_BASE_URL },
-    streaming: true,
-  });
+  return createPynoAIChat({ streaming: true });
 }
 
 export function sendAgentProgress(

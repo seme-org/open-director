@@ -1,6 +1,7 @@
+import { PYNOAI_VOICES } from "@/lib/pynoai-voices";
 import { describe, expect, it } from "vitest";
 import { ANIMATION_EFFECTS, SUBTITLE_STYLES, TRANSITION_STYLES } from "@/const/styleValue";
-import { BATCH_EDGE_TTS_VOICES, BATCH_SUBTITLE_ANIMATION_OPTIONS, BATCH_SUBTITLE_STYLE_OPTIONS, BATCH_TRANSITION_OPTIONS } from "./batch-workbench-options";
+import { BATCH_SUBTITLE_ANIMATION_OPTIONS, BATCH_SUBTITLE_STYLE_OPTIONS, BATCH_TRANSITION_OPTIONS } from "./batch-workbench-options";
 
 describe("batch workbench options", () => {
   it("reuses creation export transition styles", () => {
@@ -18,11 +19,11 @@ describe("batch workbench options", () => {
     );
   });
 
-  it("offers Edge TTS neural voices as selectable values", () => {
-    expect(BATCH_EDGE_TTS_VOICES).toEqual(
+  it("offers PynoAI speech voices as selectable values", () => {
+    expect(PYNOAI_VOICES).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ value: "zh-CN-XiaoxiaoNeural" }),
-        expect.objectContaining({ value: "en-US-JennyNeural" }),
+        expect.objectContaining({ value: "female-shaonv" }),
+        expect.objectContaining({ value: "male-qn-qingse" }),
       ]),
     );
   });

@@ -27,20 +27,3 @@ export const BATCH_SUBTITLE_ANIMATION_OPTIONS = [
     name: animation.name,
   })),
 ] as const;
-
-export const BATCH_EDGE_TTS_VOICES = [
-  { label: "zh-CN-XiaoxiaoNeural - Female", value: "zh-CN-XiaoxiaoNeural" },
-  { label: "zh-CN-XiaoyiNeural - Female", value: "zh-CN-XiaoyiNeural" },
-  { label: "zh-CN-YunjianNeural - Male", value: "zh-CN-YunjianNeural" },
-  { label: "zh-CN-YunxiNeural - Male", value: "zh-CN-YunxiNeural" },
-  { label: "zh-CN-YunxiaNeural - Male", value: "zh-CN-YunxiaNeural" },
-  { label: "zh-CN-YunyangNeural - Male", value: "zh-CN-YunyangNeural" },
-  { label: "en-US-JennyNeural - Female", value: "en-US-JennyNeural" },
-  { label: "en-US-GuyNeural - Male", value: "en-US-GuyNeural" },
-  { label: "en-US-AriaNeural - Female", value: "en-US-AriaNeural" },
-  { label: "en-GB-SoniaNeural - Female", value: "en-GB-SoniaNeural" },
-  { label: "ja-JP-NanamiNeural - Female", value: "ja-JP-NanamiNeural" },
-  { label: "ja-JP-KeitaNeural - Male", value: "ja-JP-KeitaNeural" },
-  { label: "ko-KR-SunHiNeural - Female", value: "ko-KR-SunHiNeural" },
-  { label: "ko-KR-InJoonNeural - Male", value: "ko-KR-InJoonNeural" },
-] as const;

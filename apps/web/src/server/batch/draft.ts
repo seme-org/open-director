@@ -1,4 +1,4 @@
-import { ChatOpenAI } from "@langchain/openai";
+import { createPynoAIChat } from "@/server/pynoai/client";
 import { HumanMessage, SystemMessage } from "@langchain/core/messages";
 
 export type BatchDraftItemInput = {
@@ -52,18 +52,14 @@ export function buildBatchTermsPrompt(input: { subject: string; script: string; 
   ].join("\n");
 }
 
-function openaiModel() {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) throw new Error("OPENAI_API_KEY is required for AI batch draft generation.");
-  return new ChatOpenAI({
-    modelName: process.env.BATCH_DRAFT_MODEL || process.env.BATCH_SCRIPT_MODEL || process.env.OPENAI_MODEL || "gpt-4o-mini",
-    openAIApiKey: apiKey,
-    configuration: { baseURL: process.env.OPENAI_BASE_URL },
+function batchDraftModel() {
+  return createPynoAIChat({
+    model: process.env.BATCH_DRAFT_MODEL || process.env.BATCH_SCRIPT_MODEL,
   });
 }
 
 async function generateScript(input: { subject: string; language: string; tone: string; audience: string; paragraphCount: number }) {
-  const model = openaiModel();
+  const model = batchDraftModel();
 
   const result = await model.invoke([
     new SystemMessage("You write concise short-video voiceover scripts for batch video production."),
@@ -73,7 +69,7 @@ async function generateScript(input: { subject: string; language: string; tone: 
 }
 
 async function generateTerms(input: { subject: string; script: string; amount: number; language: string }) {
-  const model = openaiModel();
+  const model = batchDraftModel();
 
   const result = await model.invoke([
     new SystemMessage("You generate visual stock-video search keywords. Return only keyword phrases."),

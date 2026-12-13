@@ -1,5 +1,5 @@
 import type { RenderJobInput } from "@/server/queue/adapter";
-import type { SubtitleTiming } from "./edge-tts";
+import type { SubtitleTiming } from "@/server/pynoai/speech";
 import type { BatchSettings } from "./settings";
 
 function splitScriptForSubtitles(script: string, sceneCount: number) {
