@@ -148,15 +148,24 @@ docker compose up --build
 
 ---
 
-## PynoAI 配置
+## PynoAI 网关接入
 
-Open Director 和 PynoAI 是同一团队的产品。Open Director 的 AI 导演、剧本与关键词、联网研究、图片和配音统一调用 PynoAI 网关。在 PynoAI 控制台创建 API Key。[API Key 指南](https://pynoai.com/docs/api-keys)
+PynoAI 和 Open Director 由同一团队开发。PynoAI 通过统一的 OpenAI 兼容网关提供多种模型，一个 API Key 即可调用，余额和用量可在控制台查看。Open Director 用它生成导演方案、剧本、关键词、分镜图和配音，也会在需要查证素材时请求联网研究。
 
-Docker Compose 部署时把 Key 填到 `.env.prod`，本地开发时填到 `apps/web/.env`。
+官网为 [www.pynoai.com](https://www.pynoai.com/zh-CN)，Open Director 默认使用的 API 地址为 `https://gt.pynoai.com/v1`。[模型目录](https://www.pynoai.com/zh-CN/models) · [API 快速入门](https://www.pynoai.com/zh-CN/docs/quick-start)
+
+### 注册并创建 API Key
+
+1. 打开 PynoAI 的登录页。可以用 Google 登录，也可以填写邮箱、同意服务条款和隐私政策，点击「发送验证码」，输入邮件里的 6 位验证码。[注册 / 登录 PynoAI](https://www.pynoai.com/zh-CN/login)
+2. 首次登录时按页面提示完善资料。选择个人或企业账户并填写姓名。企业账户还需填写公司名称。
+3. 登录后打开「API 密钥」，点击「创建 API 密钥」，填入便于识别的名称，例如 `Open Director`，然后复制并妥善保存完整密钥。[API 密钥控制台](https://www.pynoai.com/zh-CN/keys)
+4. 把密钥填入下方的 `PYNOAI_API_KEY`。Docker Compose 部署用 `.env.prod`，本地开发用 `apps/web/.env`。保存后启动或重启 Open Director。模型调用消耗账户额度，余额不足时可在 PynoAI 控制台充值。
 
 ```env
 PYNOAI_API_KEY="your-pynoai-key"
 ```
+
+导演和文案默认使用 `kimi-k3`，配音使用 `speech-2.8-turbo`。联网研究只在需要查证时运行，默认使用 `gpt-5.4-mini`，所选路由需支持 Responses API 的 `web_search` 工具。
 
 角色图和场景图使用 `/images/generations`。带参考图的分镜会把图片文件上传到 `/images/edits`。两者默认使用 Nano Banana 2。若修改 `PYNOAI_IMAGE_EDIT_MODEL`，请选择 PynoAI 模型目录里支持图片编辑的模型。
 
@@ -293,6 +302,8 @@ apps/web/src/server/agent/
 | `S3_BUCKET` | `open-director` | S3 存储桶名称 |
 
 ### PynoAI 网关
+
+官网为 [www.pynoai.com](https://www.pynoai.com/zh-CN)。注册步骤与配置示例见 [PynoAI 网关接入](#pynoai-网关接入)。
 
 | 变量 | 默认值 | 说明 |
 |----------|---------|-------------|

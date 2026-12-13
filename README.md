@@ -149,15 +149,24 @@ Then open **http://localhost:3000**.
 
 ---
 
-## PynoAI Configuration
+## Connect to the PynoAI Gateway
 
-Open Director and PynoAI are products from the same team. Open Director uses the PynoAI gateway for the AI director, scripts and keywords, web research, images, and speech. Create a key in the PynoAI console. [API key guide](https://pynoai.com/docs/api-keys) · [Gateway quick start](https://pynoai.com/docs/quick-start)
+PynoAI is the AI model platform built by the team behind Open Director. It gives you access to multiple models through one OpenAI-compatible gateway and one API key, with usage and balance managed in the console. Open Director uses it for director plans, scripts, keywords, storyboard images, voiceovers, and web research when needed.
 
-Add the key to `.env.prod` for Docker Compose or `apps/web/.env` for local development.
+The PynoAI website is [www.pynoai.com](https://www.pynoai.com/en). Open Director uses `https://gt.pynoai.com/v1` as its default API base URL. [Model catalog](https://www.pynoai.com/en/models) · [API quick start](https://www.pynoai.com/en/docs/quick-start)
+
+### Register and create an API key
+
+1. Open the PynoAI sign-in page. Sign in with Google, or enter your email, accept the terms and privacy policy, and request a six-digit verification code. Enter the code from your email. [Register or sign in](https://www.pynoai.com/en/login)
+2. On your first sign-in, follow the prompts to complete your profile. Choose a personal or company account and enter your name. For a company account, also enter the company name.
+3. Open **API keys**, click **Create API key**, and give it a recognizable name such as `Open Director`. Copy the full key and store it securely. [API key console](https://www.pynoai.com/en/keys)
+4. Set `PYNOAI_API_KEY` as shown below. Use `.env.prod` for Docker Compose or `apps/web/.env` for local development, then start or restart Open Director. Model requests use account credit. You can top up in the PynoAI console.
 
 ```env
 PYNOAI_API_KEY="your-pynoai-key"
 ```
+
+The director and drafting workflows default to `kimi-k3`, and speech uses `speech-2.8-turbo`. Web research runs when needed and defaults to `gpt-5.4-mini`. Its route must support the Responses API's `web_search` tool.
 
 Character and scene images use `/images/generations`. Storyboards with reference images send the original image files to `/images/edits`. Both default to Nano Banana 2. Set `PYNOAI_IMAGE_EDIT_MODEL` to a PynoAI model with image editing support if you change that default.
 
@@ -294,6 +303,8 @@ apps/web/src/server/agent/
 | `S3_BUCKET` | `open-director` | S3 bucket name |
 
 ### PynoAI gateway
+
+Visit [www.pynoai.com](https://www.pynoai.com/en). For sign-up and key setup, see [Connect to the PynoAI Gateway](#connect-to-the-pynoai-gateway).
 
 | Variable | Default | Description |
 |----------|---------|-------------|
